@@ -144,6 +144,15 @@ export function InvoiceForm() {
       description: "The invoice has been saved successfully.",
     })
   }
+  
+  const handleItemKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (index === fields.length - 1) { // Only for the last item
+        append({ ...initialItem, id: crypto.randomUUID() });
+      }
+    }
+  };
 
   return (
     <>
@@ -217,81 +226,83 @@ export function InvoiceForm() {
                   <CardDescription>Add services and spare parts.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[30%]">Description</TableHead>
-                        <TableHead className="w-[15%]">HSN/SAC</TableHead>
-                        <TableHead className="w-[10%]">Qty</TableHead>
-                        <TableHead className="w-[15%]">Rate</TableHead>
-                        <TableHead className="w-[10%]">GST</TableHead>
-                        <TableHead className="text-right w-[15%]">Amount</TableHead>
-                        <TableHead className="w-[5%]"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {fields.map((field, index) => (
-                        <TableRow key={field.id}>
-                          <TableCell>
-                            <FormField
-                              control={form.control}
-                              name={`invoiceItems.${index}.description`}
-                              render={({ field }) => (
-                                <Input placeholder="e.g. Chassis Painting" {...field} />
-                              )}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <FormField
-                              control={form.control}
-                              name={`invoiceItems.${index}.hsnSacCode`}
-                              render={({ field }) => <Input placeholder="9988" {...field} />}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <FormField
-                              control={form.control}
-                              name={`invoiceItems.${index}.quantity`}
-                              render={({ field }) => <Input type="number" {...field} />}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <FormField
-                              control={form.control}
-                              name={`invoiceItems.${index}.rate`}
-                              render={({ field }) => <Input type="number" {...field} />}
-                            />
-                          </TableCell>
-                           <TableCell>
-                            <FormField
-                              control={form.control}
-                              name={`invoiceItems.${index}.gstPercentage`}
-                              render={({ field }) => (
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {["0", "5", "12", "18", "28"].map(rate => (
-                                      <SelectItem key={rate} value={rate}>{rate}%</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              )}
-                            />
-                          </TableCell>
-                          <TableCell className="text-right font-medium">
-                             {((watchedItems[index]?.quantity || 0) * (watchedItems[index]?.rate || 0)).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
-                          </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="icon" onClick={() => remove(index)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </TableCell>
+                  <div className="overflow-x-auto">
+                    <Table className="min-w-full">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[30%] min-w-[200px]">Description</TableHead>
+                          <TableHead className="w-[15%] min-w-[100px]">HSN/SAC</TableHead>
+                          <TableHead className="w-[10%] min-w-[80px]">Qty</TableHead>
+                          <TableHead className="w-[15%] min-w-[120px]">Rate</TableHead>
+                          <TableHead className="w-[10%] min-w-[100px]">GST</TableHead>
+                          <TableHead className="text-right w-[15%] min-w-[120px]">Amount</TableHead>
+                          <TableHead className="w-[5%]"> </TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {fields.map((field, index) => (
+                          <TableRow key={field.id}>
+                            <TableCell>
+                              <FormField
+                                control={form.control}
+                                name={`invoiceItems.${index}.description`}
+                                render={({ field }) => (
+                                  <Input placeholder="e.g. Chassis Painting" {...field} />
+                                )}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <FormField
+                                control={form.control}
+                                name={`invoiceItems.${index}.hsnSacCode`}
+                                render={({ field }) => <Input placeholder="9988" {...field} />}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <FormField
+                                control={form.control}
+                                name={`invoiceItems.${index}.quantity`}
+                                render={({ field }) => <Input type="number" {...field} />}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <FormField
+                                control={form.control}
+                                name={`invoiceItems.${index}.rate`}
+                                render={({ field }) => <Input type="number" {...field} onKeyDown={(e) => handleItemKeyDown(e, index)} />}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <FormField
+                                control={form.control}
+                                name={`invoiceItems.${index}.gstPercentage`}
+                                render={({ field }) => (
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <SelectTrigger>
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {["0", "5", "12", "18", "28"].map(rate => (
+                                        <SelectItem key={rate} value={rate}>{rate}%</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {((watchedItems[index]?.quantity || 0) * (watchedItems[index]?.rate || 0)).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                            </TableCell>
+                            <TableCell>
+                              <Button variant="ghost" size="icon" onClick={() => remove(index)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </CardContent>
                 <CardFooter>
                   <Button
