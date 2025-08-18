@@ -83,20 +83,27 @@ export default function InvoicesPage() {
   React.useEffect(() => {
     const storedInvoices = localStorage.getItem("invoices")
     if (storedInvoices) {
-      setInvoices(JSON.parse(storedInvoices))
+      try {
+        const parsedInvoices = JSON.parse(storedInvoices);
+        if (Array.isArray(parsedInvoices)) {
+          setInvoices(parsedInvoices);
+        }
+      } catch (error) {
+        console.error("Failed to parse invoices from localStorage", error);
+      }
     }
   }, [])
   
   const handlePrint = (invoice: InvoiceFormValues) => {
     const subtotal = invoice.invoiceItems.reduce(
-      (acc, item) => acc + item.quantity * item.rate,
+      (acc, item) => acc + (item.quantity || 0) * (item.rate || 0),
       0
     )
     const discount = invoice.discount || 0
     const taxableValue = subtotal - discount
     const gst = invoice.invoiceItems.reduce(
       (acc, item) => {
-        const itemTotal = item.quantity * item.rate
+        const itemTotal = (item.quantity || 0) * (item.rate || 0)
         const gstAmount = itemTotal * (parseFloat(item.gstPercentage) / 100)
         return acc + gstAmount
       },
@@ -147,14 +154,14 @@ export default function InvoicesPage() {
               <TableBody>
                 {invoices.map((invoice, index) => {
                   const subtotal = invoice.invoiceItems.reduce(
-                    (acc, item) => acc + item.quantity * item.rate,
+                    (acc, item) => acc + (item.quantity || 0) * (item.rate || 0),
                     0
                   )
                   const discount = invoice.discount || 0
                   const taxableValue = subtotal - discount
                   const gst = invoice.invoiceItems.reduce(
                     (acc, item) => {
-                      const itemTotal = item.quantity * item.rate
+                      const itemTotal = (item.quantity || 0) * (item.rate || 0)
                       const gstAmount = itemTotal * (parseFloat(item.gstPercentage) / 100)
                       return acc + gstAmount
                     },
