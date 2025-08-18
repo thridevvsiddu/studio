@@ -94,7 +94,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               {companyName}
             </span>
           </SidebarHeader>
-          <SidebarContent>
+          <SidebarContent className="flex flex-col">
             <SidebarNav />
           </SidebarContent>
         </Sidebar>
