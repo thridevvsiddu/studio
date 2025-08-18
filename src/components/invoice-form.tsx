@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm } from "react-hook-form"
 import * as React from "react"
-import { Bot, Loader2, Plus, Trash2, IndianRupee } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Plus, Trash2, IndianRupee } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -38,23 +39,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 
 import {
   type InvoiceFormValues,
   invoiceFormSchema,
 } from "@/app/(app)/invoices/new/schemas"
-import { runInvoiceValidation } from "@/app/(app)/invoices/new/actions"
-import type { ValidateInvoiceDataOutput } from "@/ai/flows/data-validation"
 import { useToast } from "@/hooks/use-toast"
 import { Separator } from "./ui/separator"
 
@@ -68,8 +57,7 @@ const initialItem = {
 
 export function InvoiceForm() {
   const { toast } = useToast()
-  const [isValidating, setIsValidating] = React.useState(false)
-  const [validationResult, setValidationResult] = React.useState<ValidateInvoiceDataOutput | null>(null)
+  const router = useRouter()
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
@@ -111,38 +99,25 @@ export function InvoiceForm() {
     return { subtotal, discount, taxableValue, cgst: gst / 2, sgst: gst / 2, total }
   }, [watchedItems, watchedDiscount])
 
-  const handleAiValidation = async () => {
-    const isValid = await form.trigger()
-    if (!isValid) {
-      toast({
-        title: "Invalid Form",
-        description: "Please fill all required fields before running AI validation.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsValidating(true)
-    const result = await runInvoiceValidation(form.getValues())
-    setIsValidating(false)
-
-    if (result.success && result.data) {
-      setValidationResult(result.data)
-    } else {
-      toast({
-        title: "Error",
-        description: result.error || "An unknown error occurred.",
-        variant: "destructive",
-      })
-    }
-  }
-
   const onSubmit = (data: InvoiceFormValues) => {
-    console.log(data)
-    toast({
-      title: "Invoice Saved!",
-      description: "The invoice has been saved successfully.",
-    })
+    try {
+      const storedInvoices = localStorage.getItem("invoices")
+      const invoices = storedInvoices ? JSON.parse(storedInvoices) : []
+      invoices.push(data)
+      localStorage.setItem("invoices", JSON.stringify(invoices))
+      
+      toast({
+        title: "Invoice Saved!",
+        description: "The invoice has been saved successfully.",
+      })
+      router.push("/invoices")
+    } catch (error) {
+       toast({
+        title: "Error",
+        description: "Failed to save invoice.",
+        variant: "destructive",
+      })
+    }
   }
   
   const handleItemKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
@@ -370,54 +345,13 @@ export function InvoiceForm() {
                       </div>
                 </CardContent>
                 <CardFooter className="flex-col gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={handleAiValidation}
-                    disabled={isValidating}
-                  >
-                    {isValidating ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Bot className="mr-2 h-4 w-4" />
-                    )}
-                    Validate with AI
-                  </Button>
-                  <Button type="submit" className="w-full">Save Invoice</Button>
+                  <Button type="submit" className="w-full">Save and Print</Button>
                 </CardFooter>
               </Card>
             </div>
           </div>
         </form>
       </Form>
-      
-      {validationResult && (
-        <AlertDialog open onOpenChange={() => setValidationResult(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>AI Validation Result</AlertDialogTitle>
-              <AlertDialogDescription>
-                {validationResult.isValid ? 
-                  "✅ AI analysis completed. No major issues found." : 
-                  "⚠️ AI analysis found potential issues with your invoice."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {!validationResult.isValid && validationResult.errors.length > 0 && (
-               <div className="max-h-60 overflow-y-auto rounded-md border bg-muted/50 p-4">
-                  <ul className="space-y-2 text-sm text-foreground">
-                    {validationResult.errors.map((error, index) => (
-                      <li key={index} className="list-disc list-inside">{error}</li>
-                    ))}
-                  </ul>
-                </div>
-            )}
-            <AlertDialogFooter>
-              <AlertDialogAction onClick={() => setValidationResult(null)}>Got it</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </>
   )
 }
