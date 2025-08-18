@@ -220,13 +220,13 @@ export function InvoiceForm() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-2/5">Description</TableHead>
-                        <TableHead>HSN/SAC</TableHead>
-                        <TableHead>Qty</TableHead>
-                        <TableHead>Rate</TableHead>
-                        <TableHead>GST</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="w-12"></TableHead>
+                        <TableHead className="w-[30%]">Description</TableHead>
+                        <TableHead className="w-[15%]">HSN/SAC</TableHead>
+                        <TableHead className="w-[10%]">Qty</TableHead>
+                        <TableHead className="w-[15%]">Rate</TableHead>
+                        <TableHead className="w-[10%]">GST</TableHead>
+                        <TableHead className="text-right w-[15%]">Amount</TableHead>
+                        <TableHead className="w-[5%]"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
