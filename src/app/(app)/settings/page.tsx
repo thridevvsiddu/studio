@@ -21,7 +21,7 @@ export default function SettingsPage() {
   const [companyName, setCompanyName] = React.useState("Karnataka Bus Body Builders")
   const [gstin, setGstin] = React.useState("29AABCU9567R1Z5")
   const [address, setAddress] = React.useState("")
-  const [logo, setLogo] = React.useState<File | null>(null)
+  const [logo, setLogo] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const storedInfo = localStorage.getItem(BUSINESS_INFO_KEY)
@@ -31,6 +31,7 @@ export default function SettingsPage() {
         setCompanyName(info.companyName || "Karnataka Bus Body Builders")
         setGstin(info.gstin || "29AABCU9567R1Z5")
         setAddress(info.address || "")
+        setLogo(info.logo || null)
       } catch (error) {
         console.error("Failed to parse business info from localStorage", error)
       }
@@ -42,17 +43,24 @@ export default function SettingsPage() {
       companyName,
       gstin,
       address,
+      logo,
     }
     localStorage.setItem(BUSINESS_INFO_KEY, JSON.stringify(businessInfo))
     toast({
       title: "Settings Saved",
       description: "Your business information has been updated.",
     })
+    window.location.reload();
   }
   
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setLogo(e.target.files[0]);
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -97,7 +105,8 @@ export default function SettingsPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="logo">Company Logo</Label>
-            <Input id="logo" type="file" onChange={handleLogoChange}/>
+            <Input id="logo" type="file" onChange={handleLogoChange} accept="image/*"/>
+             {logo && <img src={logo} alt="logo preview" className="mt-2 h-20 w-auto" />}
           </div>
           <Button onClick={handleSaveChanges}>Save Changes</Button>
         </CardContent>

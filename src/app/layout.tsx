@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'BodyBill',
+  title: 'Karnataka Bus Body Builders',
   description: 'Billing Application for Karnataka Bus Body Builders',
 };
 

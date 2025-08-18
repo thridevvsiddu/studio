@@ -1,3 +1,6 @@
+"use client"
+
+import * as React from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   Sidebar,
@@ -13,13 +16,37 @@ import { Logo } from "@/components/logo"
 import { SidebarNav } from "@/components/sidebar-nav"
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const [companyName, setCompanyName] = React.useState("BodyBill");
+  const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const storedInfo = localStorage.getItem("businessInfo");
+    if (storedInfo) {
+      try {
+        const info = JSON.parse(storedInfo);
+        if (info.companyName) {
+          setCompanyName(info.companyName);
+        }
+        if (info.logo) {
+          setLogoUrl(info.logo);
+        }
+      } catch (error) {
+        console.error("Failed to parse business info from localStorage", error);
+      }
+    }
+  }, []);
+
   return (
     <SidebarProvider>
       <Sidebar variant="sidebar" collapsible="icon">
         <SidebarHeader className="h-14 items-center gap-2 border-b border-sidebar-border p-2">
-          <Logo className="size-8 shrink-0 text-sidebar-foreground" />
+          {logoUrl ? (
+             <img src={logoUrl} alt="Company Logo" className="size-8 shrink-0" />
+          ) : (
+            <Logo className="size-8 shrink-0 text-sidebar-foreground" />
+          )}
           <span className="text-lg font-semibold text-sidebar-foreground">
-            BodyBill
+            {companyName}
           </span>
         </SidebarHeader>
         <SidebarContent>
