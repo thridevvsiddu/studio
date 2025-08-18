@@ -70,14 +70,18 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     logo: null
   };
 
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const pageWidth = doc.internal.pageSize.getWidth();
+
   // Header
   if (businessInfo.logo) {
     try {
       const img = new Image();
       img.src = businessInfo.logo;
-      const imgWidth = 30; 
-      const imgHeight = (img.height * imgWidth) / img.width; 
-      const xPos = (doc.internal.pageSize.getWidth() - imgWidth) / 2;
+      const margin = 15;
+      const imgWidth = pageWidth - margin * 2;
+      const imgHeight = (img.height * imgWidth) / img.width;
+      const xPos = margin;
       doc.addImage(businessInfo.logo, 'PNG', xPos, 10, imgWidth, imgHeight);
     } catch(e) {
       console.error("Error adding logo to PDF:", e);
@@ -85,12 +89,12 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   }
   
   doc.setFontSize(20);
-  doc.text(businessInfo.companyName || "Karnataka Bus Body Builders", 105, 45, { align: "center" });
+  doc.text(businessInfo.companyName || "Karnataka Bus Body Builders", pageWidth / 2, 45, { align: "center" });
   doc.setFontSize(10);
-  doc.text(businessInfo.address || "", 105, 53, { align: "center" });
-  doc.text(`GSTIN: ${businessInfo.gstin || ''}`, 105, 58, { align: "center" });
+  doc.text(businessInfo.address || "", pageWidth / 2, 53, { align: "center" });
+  doc.text(`GSTIN: ${businessInfo.gstin || ''}`, pageWidth / 2, 58, { align: "center" });
   doc.setFontSize(16);
-  doc.text("Tax Invoice", 105, 68, { align: "center" });
+  doc.text("Tax Invoice", pageWidth / 2, 68, { align: "center" });
 
   // Customer and vehicle details
   doc.setFontSize(12);
@@ -121,28 +125,34 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   const finalY = (doc as any).lastAutoTable.finalY;
 
   // Totals section
+  const totalsX = 140;
+  const totalsY = finalY + 7;
+  const totalsWidth = 55;
+  const totalsHeight = 30;
+  doc.rect(totalsX, totalsY, totalsWidth, totalsHeight);
+  
   doc.setFontSize(10);
-  doc.text("Subtotal:", 150, finalY + 10, { align: 'right' });
-  doc.text(`Rs. ${invoiceData.totals.subtotal.toFixed(2)}`, 200, finalY + 10, { align: 'right' });
+  doc.text("Subtotal:", totalsX + 5, totalsY + 6);
+  doc.text(`Rs. ${invoiceData.totals.subtotal.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 6, { align: 'right' });
   
-  doc.text("Discount:", 150, finalY + 15, { align: 'right' });
-  doc.text(`Rs. ${invoiceData.totals.discount.toFixed(2)}`, 200, finalY + 15, { align: 'right' });
+  doc.text("Discount:", totalsX + 5, totalsY + 11);
+  doc.text(`Rs. ${invoiceData.totals.discount.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 11, { align: 'right' });
   
-  doc.text("CGST:", 150, finalY + 20, { align: 'right' });
-  doc.text(`Rs. ${invoiceData.totals.cgst.toFixed(2)}`, 200, finalY + 20, { align: 'right' });
+  doc.text("CGST:", totalsX + 5, totalsY + 16);
+  doc.text(`Rs. ${invoiceData.totals.cgst.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 16, { align: 'right' });
   
-  doc.text("SGST:", 150, finalY + 25, { align: 'right' });
-  doc.text(`Rs. ${invoiceData.totals.sgst.toFixed(2)}`, 200, finalY + 25, { align: 'right' });
+  doc.text("SGST:", totalsX + 5, totalsY + 21);
+  doc.text(`Rs. ${invoiceData.totals.sgst.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 21, { align: 'right' });
   
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text("Total:", 150, finalY + 32, { align: 'right' });
-  doc.text(`Rs. ${invoiceData.totals.total.toFixed(2)}`, 200, finalY + 32, { align: 'right' });
+  doc.text("Total:", totalsX + 5, totalsY + 28);
+  doc.text(`Rs. ${invoiceData.totals.total.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 28, { align: 'right' });
   doc.setFont('helvetica', 'normal');
 
 
   // Signature and Stamp
-  const signatureY = finalY > 220 ? finalY + 20 : 250;
+  const signatureY = finalY > 220 ? finalY + 45 : 250;
   doc.setFontSize(10);
   doc.text(`For ${businessInfo.companyName}`, 195, signatureY, { align: 'right' });
   doc.text("Authorised Signatory", 195, signatureY + 20, { align: 'right' });
