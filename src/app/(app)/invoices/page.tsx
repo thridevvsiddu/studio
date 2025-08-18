@@ -89,6 +89,12 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   doc.text(invoiceData.totals.total.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 32, { align: 'right' });
   doc.setFont('helvetica', 'normal');
 
+  // Signature and Stamp
+  const signatureY = finalY > 220 ? finalY + 20 : 250;
+  doc.setFontSize(10);
+  doc.text(`For ${businessInfo.companyName}`, 195, signatureY, { align: 'right' });
+  doc.text("Authorised Signatory", 195, signatureY + 20, { align: 'right' });
+
   doc.save(`invoice-${invoiceData.customerName.replace(/\s/g, '_')}-${new Date().getTime()}.pdf`);
 };
 
