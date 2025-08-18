@@ -107,6 +107,9 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     const pageCount = doc.internal.pages.length;
     doc.setFontSize(8);
     doc.text(`Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    doc.setFontSize(10);
+    doc.text("NAGENDRAPPA P: 9880053110", 15, pageHeight - 20);
+    doc.text("VIVEK N PAIYLDAR: 7090865487", 15, pageHeight - 15);
   };
   
   header();
@@ -138,9 +141,11 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     ]),
     theme: 'grid',
     headStyles: { fillColor: [41, 128, 185] },
-     didDrawPage: () => {
-      footer(); // Add footer on each page
-      header(); // Add header on each new page
+     didDrawPage: (data) => {
+      if (data.pageNumber === doc.internal.pages.length) {
+        footer();
+      }
+      header();
     }
   });
 
@@ -187,7 +192,11 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
 
 
   // Signature and Stamp
-  const signatureY = finalY > pageHeight - 60 ? pageHeight - 40 : pageHeight - 40;
+  let signatureY = finalY + 10;
+  if (signatureY > pageHeight - 40) {
+    doc.addPage();
+    signatureY = 40;
+  }
   doc.setFontSize(10);
   doc.text(`For ${businessInfo.companyName}`, 195, signatureY, { align: 'right' });
   doc.text("Authorised Signatory", 195, signatureY + 20, { align: 'right' });
