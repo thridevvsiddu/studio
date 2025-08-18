@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, FileText, Settings, Users, Wrench } from "lucide-react"
+import { BarChart3, FileText, Settings, Users } from "lucide-react"
 
 import {
   SidebarMenu,
@@ -14,7 +14,6 @@ const links = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/customers", label: "Customers", icon: Users },
-  { href: "/services", label: "Services", icon: Wrench },
   { href: "/settings", label: "Settings", icon: Settings },
 ]
 
