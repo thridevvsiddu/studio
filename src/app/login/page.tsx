@@ -13,6 +13,21 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const storedInfo = localStorage.getItem("businessInfo");
+    if (storedInfo) {
+      try {
+        const info = JSON.parse(storedInfo);
+        if (info.logo) {
+          setLogoUrl(info.logo);
+        }
+      } catch (error) {
+        console.error("Failed to parse business info from localStorage", error);
+      }
+    }
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,8 +47,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <Card className="w-full max-w-sm">
+    <div 
+      className="relative flex min-h-screen items-center justify-center bg-background bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: logoUrl ? `url(${logoUrl})` : 'none' }}
+    >
+       <div className="absolute inset-0 bg-black/50 z-0" />
+      <Card className="w-full max-w-sm z-10">
         <form onSubmit={handleLogin}>
           <CardHeader>
             <CardTitle className="text-2xl">Login</CardTitle>
