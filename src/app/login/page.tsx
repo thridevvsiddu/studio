@@ -16,7 +16,10 @@ export default function LoginPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === "KARNATAKA" && password === "9880053110") {
+    if (
+      (username.toUpperCase() === "KARNATAKA" && password === "9880053110") ||
+      (username.toUpperCase() === "VIVEK" && password === "7090865487")
+    ) {
       sessionStorage.setItem("isAuthenticated", "true");
       router.push("/dashboard");
     } else {
@@ -44,7 +47,7 @@ export default function LoginPage() {
               <Input
                 id="username"
                 type="text"
-                placeholder="KARNATAKA"
+                placeholder="e.g. KARNATAKA or VIVEK"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
