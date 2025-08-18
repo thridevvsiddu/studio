@@ -336,7 +336,16 @@ export function InvoiceForm() {
                             <FormControl>
                               <div className="relative">
                                 <IndianRupee className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input type="number" className="w-32 pl-7" {...field} />
+                                <Input
+                                  type="number"
+                                  className="w-32 pl-7"
+                                  {...field}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                    }
+                                  }}
+                                />
                               </div>
                             </FormControl>
                           </FormItem>
