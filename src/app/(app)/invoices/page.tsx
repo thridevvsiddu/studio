@@ -48,8 +48,8 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     
     // Phone numbers
     doc.setFontSize(10);
-    doc.text("NAGENDRAPPA P: 9880053110", pageWidth - 15, 15, { align: 'right' });
-    doc.text("VIVEK N PAIYLDAR: 7090865487", pageWidth - 15, 22, { align: 'right' });
+    doc.text("9880053110", pageWidth - 15, 15, { align: 'right' });
+    doc.text("7090865487", pageWidth - 15, 22, { align: 'right' });
     
     // Line Separator
     doc.setDrawColor(180);
