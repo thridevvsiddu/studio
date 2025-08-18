@@ -158,6 +158,26 @@ export function InvoiceForm() {
     },
   })
 
+  React.useEffect(() => {
+    const newInvoiceCustomer = sessionStorage.getItem('newInvoiceCustomer');
+    if (newInvoiceCustomer) {
+      try {
+        const customerData = JSON.parse(newInvoiceCustomer);
+        form.reset({
+          ...form.getValues(),
+          customerName: customerData.customerName,
+          customerGstin: customerData.customerGstin,
+          busRegNo: customerData.busRegNo,
+          chassisNo: customerData.chassisNo,
+        });
+      } catch (e) {
+        console.error("Failed to parse customer data for new invoice", e);
+      } finally {
+        sessionStorage.removeItem('newInvoiceCustomer');
+      }
+    }
+  }, [form]);
+
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "invoiceItems",
