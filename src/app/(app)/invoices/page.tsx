@@ -76,10 +76,13 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   doc.setFontSize(10);
   doc.text("Subtotal:", 150, finalY + 10, { align: 'right' });
   doc.text(invoiceData.totals.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 10, { align: 'right' });
+  
   doc.text("Discount:", 150, finalY + 15, { align: 'right' });
   doc.text(invoiceData.totals.discount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 15, { align: 'right' });
+  
   doc.text("CGST:", 150, finalY + 20, { align: 'right' });
   doc.text(invoiceData.totals.cgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 20, { align: 'right' });
+  
   doc.text("SGST:", 150, finalY + 25, { align: 'right' });
   doc.text(invoiceData.totals.sgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 25, { align: 'right' });
   
