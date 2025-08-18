@@ -2,10 +2,80 @@
 
 import Link from "next/link"
 import * as React from "react"
+import jsPDF from "jspdf"
+import autoTable from "jspdf-autotable"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { InvoiceFormValues } from "./new/schemas"
+import type { InvoicePrintProps } from "@/components/invoice-print"
+
+const generatePDF = (invoiceData: InvoicePrintProps) => {
+  const doc = new jsPDF();
+
+  const businessInfo = {
+    name: "Karnataka Bus Body Builders",
+    address: "123, Industrial Area, Bengaluru, Karnataka",
+    gstin: "29AABCU9567R1Z5",
+  };
+
+  // Header
+  doc.setFontSize(20);
+  doc.text(businessInfo.name, 105, 20, { align: "center" });
+  doc.setFontSize(10);
+  doc.text(businessInfo.address, 105, 28, { align: "center" });
+  doc.text(`GSTIN: ${businessInfo.gstin}`, 105, 33, { align: "center" });
+  doc.setFontSize(16);
+  doc.text("Tax Invoice", 105, 45, { align: "center" });
+
+  // Customer and vehicle details
+  doc.setFontSize(12);
+  doc.text("Bill To:", 15, 60);
+  doc.setFontSize(10);
+  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 67);
+  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 72);
+  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 67);
+  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 72);
+  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 77);
+
+  // Invoice items table
+  autoTable(doc, {
+    startY: 85,
+    head: [['#', 'Description', 'HSN/SAC', 'Qty', 'Rate', 'Amount']],
+    body: invoiceData.invoiceItems.map((item, index) => [
+      index + 1,
+      item.description,
+      item.hsnSacCode,
+      item.quantity,
+      item.rate.toFixed(2),
+      (item.quantity * item.rate).toFixed(2)
+    ]),
+    theme: 'grid',
+    headStyles: { fillColor: [41, 128, 185] }
+  });
+
+  const finalY = (doc as any).lastAutoTable.finalY;
+
+  // Totals section
+  doc.setFontSize(10);
+  doc.text("Subtotal:", 150, finalY + 10, { align: 'right' });
+  doc.text(invoiceData.totals.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 10, { align: 'right' });
+  doc.text("Discount:", 150, finalY + 15, { align: 'right' });
+  doc.text(invoiceData.totals.discount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 15, { align: 'right' });
+  doc.text("CGST:", 150, finalY + 20, { align: 'right' });
+  doc.text(invoiceData.totals.cgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 20, { align: 'right' });
+  doc.text("SGST:", 150, finalY + 25, { align: 'right' });
+  doc.text(invoiceData.totals.sgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 25, { align: 'right' });
+  
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text("Total:", 150, finalY + 32, { align: 'right' });
+  doc.text(invoiceData.totals.total.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 32, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+
+  doc.save(`invoice-${invoiceData.customerName.replace(/\s/g, '_')}-${new Date().getTime()}.pdf`);
+};
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = React.useState<InvoiceFormValues[]>([])
@@ -16,6 +86,39 @@ export default function InvoicesPage() {
       setInvoices(JSON.parse(storedInvoices))
     }
   }, [])
+  
+  const handlePrint = (invoice: InvoiceFormValues) => {
+    const subtotal = invoice.invoiceItems.reduce(
+      (acc, item) => acc + item.quantity * item.rate,
+      0
+    )
+    const discount = invoice.discount || 0
+    const taxableValue = subtotal - discount
+    const gst = invoice.invoiceItems.reduce(
+      (acc, item) => {
+        const itemTotal = item.quantity * item.rate
+        const gstAmount = itemTotal * (parseFloat(item.gstPercentage) / 100)
+        return acc + gstAmount
+      },
+      0
+    )
+    const total = taxableValue + gst
+
+    const invoiceToPrint: InvoicePrintProps = {
+      ...invoice,
+      totals: {
+        subtotal,
+        discount,
+        taxableValue,
+        cgst: gst / 2,
+        sgst: gst / 2,
+        total,
+      },
+    };
+
+    generatePDF(invoiceToPrint);
+  };
+
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -38,6 +141,7 @@ export default function InvoicesPage() {
                   <TableHead>Bus Reg. No</TableHead>
                   <TableHead>Total Amount</TableHead>
                   <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -64,6 +168,9 @@ export default function InvoicesPage() {
                       <TableCell>{invoice.busRegNo}</TableCell>
                       <TableCell>{total.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</TableCell>
                       <TableCell>{new Date().toLocaleDateString('en-IN')}</TableCell>
+                       <TableCell className="text-right">
+                        <Button variant="outline" size="sm" onClick={() => handlePrint(invoice)}>Print Invoice</Button>
+                      </TableCell>
                     </TableRow>
                   )
                 })}
