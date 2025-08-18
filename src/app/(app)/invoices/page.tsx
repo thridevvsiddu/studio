@@ -16,7 +16,7 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   
   const storedInfo = localStorage.getItem("businessInfo");
   const businessInfo = storedInfo ? JSON.parse(storedInfo) : {
-    name: "Karnataka Bus Body Builders",
+    companyName: "Karnataka Bus Body Builders",
     address: "123, Industrial Area, Bengaluru, Karnataka",
     gstin: "29AABCU9567R1Z5",
     logo: null
@@ -24,19 +24,23 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
 
   // Header
   if (businessInfo.logo) {
-    const img = new Image();
-    img.src = businessInfo.logo;
-    const imgWidth = 30; 
-    const imgHeight = (img.height * imgWidth) / img.width; 
-    const xPos = (doc.internal.pageSize.getWidth() - imgWidth) / 2;
-    doc.addImage(businessInfo.logo, 'PNG', xPos, 10, imgWidth, imgHeight);
+    try {
+      const img = new Image();
+      img.src = businessInfo.logo;
+      const imgWidth = 30; 
+      const imgHeight = (img.height * imgWidth) / img.width; 
+      const xPos = (doc.internal.pageSize.getWidth() - imgWidth) / 2;
+      doc.addImage(businessInfo.logo, 'PNG', xPos, 10, imgWidth, imgHeight);
+    } catch(e) {
+      console.error("Error adding logo to PDF:", e);
+    }
   }
   
   doc.setFontSize(20);
-  doc.text(businessInfo.name, 105, 45, { align: "center" });
+  doc.text(businessInfo.companyName || "Karnataka Bus Body Builders", 105, 45, { align: "center" });
   doc.setFontSize(10);
-  doc.text(businessInfo.address, 105, 53, { align: "center" });
-  doc.text(`GSTIN: ${businessInfo.gstin}`, 105, 58, { align: "center" });
+  doc.text(businessInfo.address || "", 105, 53, { align: "center" });
+  doc.text(`GSTIN: ${businessInfo.gstin || ''}`, 105, 58, { align: "center" });
   doc.setFontSize(16);
   doc.text("Tax Invoice", 105, 68, { align: "center" });
 
