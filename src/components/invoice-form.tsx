@@ -5,6 +5,9 @@ import { useFieldArray, useForm } from "react-hook-form"
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Trash2, IndianRupee } from "lucide-react"
+import jsPDF from "jspdf"
+import autoTable from "jspdf-autotable"
+
 
 import { Button } from "@/components/ui/button"
 import {
@@ -46,6 +49,7 @@ import {
 } from "@/app/(app)/invoices/new/schemas"
 import { useToast } from "@/hooks/use-toast"
 import { Separator } from "./ui/separator"
+import { InvoicePrintTemplate, type InvoicePrintProps } from "./invoice-print"
 
 const initialItem = {
   description: "",
@@ -55,10 +59,78 @@ const initialItem = {
   gstPercentage: "18" as const,
 }
 
+const generatePDF = (invoiceData: InvoicePrintProps) => {
+  const doc = new jsPDF();
+
+  const businessInfo = {
+    name: "Karnataka Bus Body Builders",
+    address: "123, Industrial Area, Bengaluru, Karnataka",
+    gstin: "29AABCU9567R1Z5",
+  };
+
+  // Header
+  doc.setFontSize(20);
+  doc.text(businessInfo.name, 105, 20, { align: "center" });
+  doc.setFontSize(10);
+  doc.text(businessInfo.address, 105, 28, { align: "center" });
+  doc.text(`GSTIN: ${businessInfo.gstin}`, 105, 33, { align: "center" });
+  doc.setFontSize(16);
+  doc.text("Tax Invoice", 105, 45, { align: "center" });
+
+  // Customer and vehicle details
+  doc.setFontSize(12);
+  doc.text("Bill To:", 15, 60);
+  doc.setFontSize(10);
+  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 67);
+  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 72);
+  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 67);
+  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 72);
+  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 77);
+
+  // Invoice items table
+  autoTable(doc, {
+    startY: 85,
+    head: [['#', 'Description', 'HSN/SAC', 'Qty', 'Rate', 'Amount']],
+    body: invoiceData.invoiceItems.map((item, index) => [
+      index + 1,
+      item.description,
+      item.hsnSacCode,
+      item.quantity,
+      item.rate.toFixed(2),
+      (item.quantity * item.rate).toFixed(2)
+    ]),
+    theme: 'grid',
+    headStyles: { fillColor: [41, 128, 185] }
+  });
+
+  const finalY = (doc as any).lastAutoTable.finalY;
+
+  // Totals section
+  doc.setFontSize(10);
+  doc.text("Subtotal:", 150, finalY + 10, { align: 'right' });
+  doc.text(invoiceData.totals.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 10, { align: 'right' });
+  doc.text("Discount:", 150, finalY + 15, { align: 'right' });
+  doc.text(invoiceData.totals.discount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 15, { align: 'right' });
+  doc.text("CGST:", 150, finalY + 20, { align: 'right' });
+  doc.text(invoiceData.totals.cgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 20, { align: 'right' });
+  doc.text("SGST:", 150, finalY + 25, { align: 'right' });
+  doc.text(invoiceData.totals.sgst.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 25, { align: 'right' });
+  
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text("Total:", 150, finalY + 32, { align: 'right' });
+  doc.text(invoiceData.totals.total.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }), 200, finalY + 32, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+
+  doc.save(`invoice-${invoiceData.customerName.replace(/\s/g, '_')}-${new Date().getTime()}.pdf`);
+};
+
+
 export function InvoiceForm() {
   const { toast } = useToast()
   const router = useRouter()
-  
+  const [printData, setPrintData] = React.useState<InvoicePrintProps | null>(null);
+
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: {
@@ -105,16 +177,23 @@ export function InvoiceForm() {
       const invoices = storedInvoices ? JSON.parse(storedInvoices) : []
       invoices.push(data)
       localStorage.setItem("invoices", JSON.stringify(invoices))
+
+      const invoiceToPrint: InvoicePrintProps = {
+        ...data,
+        totals,
+      };
+
+      generatePDF(invoiceToPrint);
       
       toast({
         title: "Invoice Saved!",
-        description: "The invoice has been saved successfully.",
+        description: "The invoice has been saved and is downloading.",
       })
       router.push("/invoices")
     } catch (error) {
        toast({
         title: "Error",
-        description: "Failed to save invoice.",
+        description: "Failed to save or print invoice.",
         variant: "destructive",
       })
     }
@@ -131,6 +210,11 @@ export function InvoiceForm() {
 
   return (
     <>
+      {printData && (
+        <div style={{ display: 'none' }}>
+          <InvoicePrintTemplate {...printData} />
+        </div>
+      )}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
