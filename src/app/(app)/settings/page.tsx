@@ -21,6 +21,7 @@ export default function SettingsPage() {
   const [companyName, setCompanyName] = React.useState("Karnataka Bus Body Builders")
   const [gstin, setGstin] = React.useState("29AABCU9567R1Z5")
   const [address, setAddress] = React.useState("")
+  const [phone, setPhone] = React.useState("")
   const [logo, setLogo] = React.useState<string | null>(null)
 
   React.useEffect(() => {
@@ -31,6 +32,7 @@ export default function SettingsPage() {
         setCompanyName(info.companyName || "Karnataka Bus Body Builders")
         setGstin(info.gstin || "29AABCU9567R1Z5")
         setAddress(info.address || "")
+        setPhone(info.phone || "")
         setLogo(info.logo || null)
       } catch (error) {
         console.error("Failed to parse business info from localStorage", error)
@@ -43,6 +45,7 @@ export default function SettingsPage() {
       companyName,
       gstin,
       address,
+      phone,
       logo,
     }
     localStorage.setItem(BUSINESS_INFO_KEY, JSON.stringify(businessInfo))
@@ -92,6 +95,15 @@ export default function SettingsPage() {
               placeholder="29AABCU9567R1Z5"
               value={gstin}
               onChange={(e) => setGstin(e.target.value)}
+            />
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="phone">Owner Phone Number</Label>
+            <Input
+              id="phone"
+              placeholder="e.g. +91 98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
           </div>
           <div className="space-y-2">

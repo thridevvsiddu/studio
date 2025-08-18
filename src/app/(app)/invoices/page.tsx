@@ -19,6 +19,7 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     companyName: "Karnataka Bus Body Builders",
     address: "123, Industrial Area, Bengaluru, Karnataka",
     gstin: "29AABCU9567R1Z5",
+    phone: "N/A",
     logo: null
   };
 
@@ -26,41 +27,58 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // Header
-  if (businessInfo.logo) {
-    try {
-      const img = new Image();
-      img.src = businessInfo.logo;
-      const margin = 15;
-      const imgWidth = pageWidth - margin * 2;
-      const imgHeight = (img.height * imgWidth) / img.width;
-      const xPos = margin;
-      doc.addImage(businessInfo.logo, 'PNG', xPos, 10, imgWidth, imgHeight);
-    } catch(e) {
-      console.error("Error adding logo to PDF:", e);
+  const header = () => {
+    // Logo
+    if (businessInfo.logo) {
+      try {
+        doc.addImage(businessInfo.logo, 'PNG', 15, 10, 40, 20);
+      } catch(e) {
+        console.error("Error adding logo to PDF:", e);
+      }
     }
-  }
   
-  doc.setFontSize(20);
-  doc.text(businessInfo.companyName || "Karnataka Bus Body Builders", pageWidth / 2, 45, { align: "center" });
-  doc.setFontSize(10);
-  doc.text(businessInfo.address || "", pageWidth / 2, 53, { align: "center" });
-  doc.text(`GSTIN: ${businessInfo.gstin || ''}`, pageWidth / 2, 58, { align: "center" });
+    // Company Info
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text(businessInfo.companyName, pageWidth / 2, 15, { align: "center" });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(businessInfo.address, pageWidth / 2, 22, { align: "center" });
+    doc.text(`GSTIN: ${businessInfo.gstin}`, pageWidth / 2, 29, { align: "center" });
+    
+    // Phone
+    doc.text(`Ph: ${businessInfo.phone || 'N/A'}`, pageWidth - 15, 15, { align: 'right' });
+    
+    // Line Separator
+    doc.setDrawColor(180);
+    doc.line(15, 35, pageWidth - 15, 35);
+  };
+  
+  // Footer
+  const footer = () => {
+    const pageCount = doc.internal.pages.length;
+    doc.setFontSize(8);
+    doc.text(`Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+  };
+  
+  header();
+
   doc.setFontSize(16);
-  doc.text("Tax Invoice", pageWidth / 2, 68, { align: "center" });
+  doc.text("Tax Invoice", pageWidth / 2, 48, { align: "center" });
 
   // Customer and vehicle details
   doc.setFontSize(12);
-  doc.text("Bill To:", 15, 80);
+  doc.text("Bill To:", 15, 60);
   doc.setFontSize(10);
-  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 87);
-  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 92);
-  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 87);
-  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 92);
-  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 97);
+  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 67);
+  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 72);
+  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 67);
+  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 72);
+  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 77);
 
   // Invoice items table
   autoTable(doc, {
-    startY: 105,
+    startY: 85,
     head: [['#', 'Description', 'HSN/SAC', 'Qty', 'Rate', 'Amount']],
     body: invoiceData.invoiceItems.map((item, index) => [
       index + 1,
@@ -71,43 +89,62 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
       (item.quantity * item.rate).toFixed(2)
     ]),
     theme: 'grid',
-    headStyles: { fillColor: [41, 128, 185] }
+    headStyles: { fillColor: [41, 128, 185] },
+    didDrawPage: () => {
+      footer(); // Add footer on each page
+      header(); // Add header on each new page
+    }
   });
 
   const finalY = (doc as any).lastAutoTable.finalY;
 
   // Totals section
   const totalsX = 140;
-  const totalsY = finalY + 7;
+  let totalsY = finalY + 7;
+  // If totals section overflows, add a new page
+  if (totalsY > pageHeight - 60) {
+    doc.addPage();
+    totalsY = 40; 
+  }
+
   const totalsWidth = 55;
-  const totalsHeight = 30;
+  const totalsHeight = 35; // Increased height
   doc.rect(totalsX, totalsY, totalsWidth, totalsHeight);
   
   doc.setFontSize(10);
-  doc.text("Subtotal:", totalsX + 5, totalsY + 6);
-  doc.text(`Rs. ${invoiceData.totals.subtotal.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 6, { align: 'right' });
+  let yPos = totalsY + 6;
+  doc.text("Subtotal:", totalsX + 5, yPos);
+  doc.text(`Rs. ${invoiceData.totals.subtotal.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   
-  doc.text("Discount:", totalsX + 5, totalsY + 11);
-  doc.text(`Rs. ${invoiceData.totals.discount.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 11, { align: 'right' });
+  yPos += 6;
+  doc.text("Discount:", totalsX + 5, yPos);
+  doc.text(`Rs. ${invoiceData.totals.discount.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   
-  doc.text("CGST:", totalsX + 5, totalsY + 16);
-  doc.text(`Rs. ${invoiceData.totals.cgst.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 16, { align: 'right' });
+  yPos += 6;
+  doc.text("CGST:", totalsX + 5, yPos);
+  doc.text(`Rs. ${invoiceData.totals.cgst.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   
-  doc.text("SGST:", totalsX + 5, totalsY + 21);
-  doc.text(`Rs. ${invoiceData.totals.sgst.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 21, { align: 'right' });
+  yPos += 6;
+  doc.text("SGST:", totalsX + 5, yPos);
+  doc.text(`Rs. ${invoiceData.totals.sgst.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   
+  doc.setLineWidth(0.5);
+  doc.line(totalsX, yPos + 3, totalsX + totalsWidth, yPos + 3);
+
+  yPos += 9;
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text("Total:", totalsX + 5, totalsY + 28);
-  doc.text(`Rs. ${invoiceData.totals.total.toFixed(2)}`, totalsX + totalsWidth - 5, totalsY + 28, { align: 'right' });
+  doc.text("Total:", totalsX + 5, yPos);
+  doc.text(`Rs. ${invoiceData.totals.total.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   doc.setFont('helvetica', 'normal');
 
-
   // Signature and Stamp
-  const signatureY = finalY > 220 ? finalY + 45 : 250;
+  const signatureY = finalY > pageHeight - 60 ? pageHeight - 40 : pageHeight - 40;
   doc.setFontSize(10);
   doc.text(`For ${businessInfo.companyName}`, 195, signatureY, { align: 'right' });
   doc.text("Authorised Signatory", 195, signatureY + 20, { align: 'right' });
+  doc.text(`Date: ${new Date().toLocaleDateString('en-IN')}`, 195, signatureY + 10, { align: 'right' });
+
 
   doc.save(`invoice-${invoiceData.customerName.replace(/\s/g, '_')}-${new Date().getTime()}.pdf`);
 };
