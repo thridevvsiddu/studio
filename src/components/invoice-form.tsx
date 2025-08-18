@@ -61,35 +61,46 @@ const initialItem = {
 
 const generatePDF = (invoiceData: InvoicePrintProps) => {
   const doc = new jsPDF();
-
-  const businessInfo = {
+  
+  const storedInfo = localStorage.getItem("businessInfo");
+  const businessInfo = storedInfo ? JSON.parse(storedInfo) : {
     name: "Karnataka Bus Body Builders",
     address: "123, Industrial Area, Bengaluru, Karnataka",
     gstin: "29AABCU9567R1Z5",
+    logo: null
   };
 
   // Header
+  if (businessInfo.logo) {
+    const img = new Image();
+    img.src = businessInfo.logo;
+    const imgWidth = 30; 
+    const imgHeight = (img.height * imgWidth) / img.width; 
+    const xPos = (doc.internal.pageSize.getWidth() - imgWidth) / 2;
+    doc.addImage(businessInfo.logo, 'PNG', xPos, 10, imgWidth, imgHeight);
+  }
+  
   doc.setFontSize(20);
-  doc.text(businessInfo.name, 105, 20, { align: "center" });
+  doc.text(businessInfo.name, 105, 45, { align: "center" });
   doc.setFontSize(10);
-  doc.text(businessInfo.address, 105, 28, { align: "center" });
-  doc.text(`GSTIN: ${businessInfo.gstin}`, 105, 33, { align: "center" });
+  doc.text(businessInfo.address, 105, 53, { align: "center" });
+  doc.text(`GSTIN: ${businessInfo.gstin}`, 105, 58, { align: "center" });
   doc.setFontSize(16);
-  doc.text("Tax Invoice", 105, 45, { align: "center" });
+  doc.text("Tax Invoice", 105, 68, { align: "center" });
 
   // Customer and vehicle details
   doc.setFontSize(12);
-  doc.text("Bill To:", 15, 60);
+  doc.text("Bill To:", 15, 80);
   doc.setFontSize(10);
-  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 67);
-  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 72);
-  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 67);
-  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 72);
-  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 77);
+  doc.text(`Customer Name: ${invoiceData.customerName}`, 15, 87);
+  doc.text(`GSTIN: ${invoiceData.customerGstin || 'N/A'}`, 15, 92);
+  doc.text(`Bus Reg. No: ${invoiceData.busRegNo}`, 120, 87);
+  doc.text(`Chassis No: ${invoiceData.chassisNo}`, 120, 92);
+  doc.text(`Invoice Date: ${new Date().toLocaleDateString('en-IN')}`, 120, 97);
 
   // Invoice items table
   autoTable(doc, {
-    startY: 85,
+    startY: 105,
     head: [['#', 'Description', 'HSN/SAC', 'Qty', 'Rate', 'Amount']],
     body: invoiceData.invoiceItems.map((item, index) => [
       index + 1,
