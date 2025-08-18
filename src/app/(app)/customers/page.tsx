@@ -35,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useToast } from "@/hooks/use-toast"
+import type { InvoiceFormValues } from "../invoices/new/schemas"
 
 const customerSchema = z.object({
   id: z.string(),
@@ -44,15 +45,15 @@ const customerSchema = z.object({
   chassisNo: z.string().min(1, "Chassis number is required."),
 })
 
-type CustomerFormValues = z.infer<typeof customerSchema>
+export type Customer = z.infer<typeof customerSchema>;
 
 export default function CustomersPage() {
   const router = useRouter()
   const { toast } = useToast()
-  const [customers, setCustomers] = React.useState<CustomerFormValues[]>([])
+  const [customers, setCustomers] = React.useState<Customer[]>([])
   const [isDialogOpen, setIsDialogOpen] = React.useState(false)
 
-  const form = useForm<Omit<CustomerFormValues, 'id'>>({
+  const form = useForm<Omit<Customer, 'id'>>({
     resolver: zodResolver(customerSchema.omit({ id: true })),
     defaultValues: {
       customerName: "",
@@ -63,30 +64,91 @@ export default function CustomersPage() {
   })
 
   React.useEffect(() => {
-    const storedCustomers = localStorage.getItem("customers")
+    const storedInvoices = localStorage.getItem("invoices");
+    const storedCustomers = localStorage.getItem("customers");
+    const allCustomersMap = new Map<string, Customer>();
+
+    // Process manually added customers first
     if (storedCustomers) {
       try {
-        const parsedCustomers = JSON.parse(storedCustomers)
+        const parsedCustomers: Customer[] = JSON.parse(storedCustomers);
         if (Array.isArray(parsedCustomers)) {
-          setCustomers(parsedCustomers)
+          parsedCustomers.forEach(customer => {
+            allCustomersMap.set(customer.busRegNo.toUpperCase(), customer);
+          });
         }
       } catch (error) {
-        console.error("Failed to parse customers from localStorage", error)
+        console.error("Failed to parse customers from localStorage", error);
       }
     }
+
+    // Process customers from invoices, overwriting if busRegNo is the same
+    if (storedInvoices) {
+        try {
+            const parsedInvoices: InvoiceFormValues[] = JSON.parse(storedInvoices);
+            if (Array.isArray(parsedInvoices)) {
+                parsedInvoices.forEach((invoice, index) => {
+                    const customerFromInvoice: Customer = {
+                        id: `${invoice.busRegNo}-${index}`,
+                        customerName: invoice.customerName,
+                        customerGstin: invoice.customerGstin,
+                        busRegNo: invoice.busRegNo,
+                        chassisNo: invoice.chassisNo,
+                    };
+                    allCustomersMap.set(customerFromInvoice.busRegNo.toUpperCase(), customerFromInvoice);
+                });
+            }
+        } catch (error) {
+            console.error("Failed to parse invoices from localStorage", error);
+        }
+    }
+    
+    setCustomers(Array.from(allCustomersMap.values()));
+
   }, [])
 
-  const onSubmit = (data: Omit<CustomerFormValues, 'id'>) => {
+  const onSubmit = (data: Omit<Customer, 'id'>) => {
     try {
       const storedCustomers = localStorage.getItem("customers")
       const allCustomers = storedCustomers ? JSON.parse(storedCustomers) : []
       const newCustomer = { ...data, id: crypto.randomUUID() };
-      allCustomers.push(newCustomer)
+      
+      const existingCustomerIndex = allCustomers.findIndex(
+        (c: Customer) => c.busRegNo.toUpperCase() === newCustomer.busRegNo.toUpperCase()
+      );
+
+      if (existingCustomerIndex !== -1) {
+        allCustomers[existingCustomerIndex] = newCustomer;
+      } else {
+        allCustomers.push(newCustomer);
+      }
+      
       localStorage.setItem("customers", JSON.stringify(allCustomers))
-      setCustomers(allCustomers)
+
+      // Refresh the merged customer list in the state
+      const allCustomersMap = new Map<string, Customer>();
+      allCustomers.forEach(customer => {
+        allCustomersMap.set(customer.busRegNo.toUpperCase(), customer);
+      });
+       const storedInvoices = localStorage.getItem("invoices");
+       if (storedInvoices) {
+         const parsedInvoices: InvoiceFormValues[] = JSON.parse(storedInvoices);
+          parsedInvoices.forEach((invoice, index) => {
+              const customerFromInvoice: Customer = {
+                  id: `${invoice.busRegNo}-${index}`,
+                  customerName: invoice.customerName,
+                  customerGstin: invoice.customerGstin,
+                  busRegNo: invoice.busRegNo,
+                  chassisNo: invoice.chassisNo,
+              };
+              allCustomersMap.set(customerFromInvoice.busRegNo.toUpperCase(), customerFromInvoice);
+          });
+       }
+      setCustomers(Array.from(allCustomersMap.values()));
+
       toast({
         title: "Customer Saved!",
-        description: "The new customer has been added.",
+        description: "The customer has been added/updated.",
       })
       form.reset()
       setIsDialogOpen(false)
@@ -99,7 +161,7 @@ export default function CustomersPage() {
     }
   }
 
-  const handleCreateInvoice = (customer: CustomerFormValues) => {
+  const handleCreateInvoice = (customer: Customer) => {
     sessionStorage.setItem('newInvoiceCustomer', JSON.stringify(customer));
     router.push('/invoices/new');
   };
@@ -213,7 +275,7 @@ export default function CustomersPage() {
             </Table>
           ) : (
             <div className="text-center text-muted-foreground py-12">
-              No customers found. Click "Add New Customer" to get started.
+              No customers found. Create an invoice or click "Add New Customer" to get started.
             </div>
           )}
         </CardContent>
