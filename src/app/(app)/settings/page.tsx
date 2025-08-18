@@ -111,19 +111,6 @@ export default function SettingsPage() {
           <Button onClick={handleSaveChanges}>Save Changes</Button>
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Branch Management</CardTitle>
-          <CardDescription>Manage your workshop branches.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center text-center py-12">
-          <p className="text-muted-foreground mb-4">
-            No branches configured.
-          </p>
-          <Button variant="outline">Add New Branch</Button>
-        </CardContent>
-      </Card>
     </div>
   )
 }
