@@ -94,8 +94,10 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     doc.text(businessInfo.address, pageWidth / 2, 22, { align: "center" });
     doc.text(`GSTIN: ${businessInfo.gstin}`, pageWidth / 2, 29, { align: "center" });
     
-    // Phone
-    doc.text(`Ph: ${businessInfo.phone || 'N/A'}`, pageWidth - 15, 15, { align: 'right' });
+    // Phone numbers
+    doc.setFontSize(10);
+    doc.text("NAGENDRAPPA P: 9880053110", pageWidth - 15, 15, { align: 'right' });
+    doc.text("VIVEK N PAIYLDAR: 7090865487", pageWidth - 15, 22, { align: 'right' });
     
     // Line Separator
     doc.setDrawColor(180);
@@ -107,9 +109,11 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     const pageCount = doc.internal.pages.length;
     doc.setFontSize(8);
     doc.text(`Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    
+    // Signature
     doc.setFontSize(10);
-    doc.text("NAGENDRAPPA P: 9880053110", 15, pageHeight - 20);
-    doc.text("VIVEK N PAIYLDAR: 7090865487", 15, pageHeight - 15);
+    doc.text(`For ${businessInfo.companyName}`, pageWidth - 15, pageHeight - 25, { align: 'right' });
+    doc.text("Authorised Signatory", pageWidth - 15, pageHeight - 15, { align: 'right' });
   };
   
   header();
@@ -141,11 +145,10 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
     ]),
     theme: 'grid',
     headStyles: { fillColor: [41, 128, 185] },
-     didDrawPage: (data) => {
-      if (data.pageNumber === doc.internal.pages.length) {
-        footer();
-      }
+    didDrawPage: (data) => {
+      // We call header and footer on every page drawn by autoTable
       header();
+      footer();
     }
   });
 
@@ -189,19 +192,6 @@ const generatePDF = (invoiceData: InvoicePrintProps) => {
   doc.text("Total:", totalsX + 5, yPos);
   doc.text(`Rs. ${invoiceData.totals.total.toFixed(2)}`, totalsX + totalsWidth - 5, yPos, { align: 'right' });
   doc.setFont('helvetica', 'normal');
-
-
-  // Signature and Stamp
-  let signatureY = finalY + 10;
-  if (signatureY > pageHeight - 40) {
-    doc.addPage();
-    signatureY = 40;
-  }
-  doc.setFontSize(10);
-  doc.text(`For ${businessInfo.companyName}`, 195, signatureY, { align: 'right' });
-  doc.text("Authorised Signatory", 195, signatureY + 20, { align: 'right' });
-  doc.text(`Date: ${new Date().toLocaleDateString('en-IN')}`, 195, signatureY + 10, { align: 'right' });
-
 
   doc.save(`invoice-${invoiceData.customerName.replace(/\s/g, '_')}-${new Date().getTime()}.pdf`);
 };
